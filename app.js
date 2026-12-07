@@ -1,5 +1,11 @@
 const dialog = document.querySelector('#project-dialog');
 const dialogBody = document.querySelector('#dialog-body');
+const imageDialog = document.querySelector('#image-dialog');
+const imagePreview = document.querySelector('#image-preview');
+let imageReturnFocus;
+function syncDialogLock() {
+  document.body.classList.toggle('dialog-open', dialog.open || imageDialog.open);
+}
 let returnFocus;
 for (const button of document.querySelectorAll('[data-project]')) {
   button.addEventListener('click', () => {
@@ -10,12 +16,12 @@ for (const button of document.querySelectorAll('[data-project]')) {
     document.querySelector('#dialog-category').textContent = categories[key];
     dialog.showModal();
     dialog.scrollTop = 0;
-    document.body.classList.add('dialog-open');
+    syncDialogLock();
   });
 }
 document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', event => { if (event.target === dialog && (event.clientX < dialog.getBoundingClientRect().left || event.clientX > dialog.getBoundingClientRect().right)) dialog.close(); });
-dialog.addEventListener('close', () => { document.body.classList.remove('dialog-open'); returnFocus?.focus({preventScroll:true}); });
+dialog.addEventListener('close', () => { syncDialogLock(); returnFocus?.focus({preventScroll:true}); });
 const copyButton = document.querySelector('#copy-email');
 copyButton.addEventListener('click', async () => {
   try {
@@ -50,3 +56,26 @@ const observer = new IntersectionObserver(entries => {
   }
 },{rootMargin:'-20% 0px -45% 0px'});
 sections.forEach(section => observer.observe(section));
+
+// Delegation also handles image buttons cloned into the project dialog.
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-image]');
+  if (!button) return;
+  imageReturnFocus = button;
+  imagePreview.src = button.dataset.image;
+  imagePreview.alt = button.querySelector('img').alt;
+  document.querySelector('#image-title').textContent = button.dataset.imageTitle;
+  imageDialog.showModal();
+  imageDialog.scrollTop = 0;
+  syncDialogLock();
+});
+document.querySelector('.image-close').addEventListener('click', () => imageDialog.close());
+imageDialog.addEventListener('click', event => {
+  if (event.target !== imageDialog) return;
+  const bounds = imageDialog.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) imageDialog.close();
+});
+imageDialog.addEventListener('close', () => {
+  syncDialogLock();
+  imageReturnFocus?.focus({preventScroll:true});
+});
